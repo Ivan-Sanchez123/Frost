@@ -1,0 +1,44 @@
+#ifndef LEXER_H
+#define LEXER_H
+
+typedef enum {
+  TOKEN_ENTERO,
+  TOKEN_DECIMAL,
+  TOKEN_TEXTO,
+  TOKEN_CREAR,
+  TOKEN_ID,
+  TOKEN_IMPRIMIR,
+  TOKEN_IGUAL,
+  TOKEN_CORCHETE_IZQ,
+  TOKEN_CORCHETE_DER,
+  TOKEN_COMA,
+  TOKEN_SUMA,
+  TOKEN_RESTA,
+  TOKEN_DIVISION,
+  TOKEN_MULTIPLICACION,
+  TOKEN_FIN_ARCHIVO,
+  TOKEN_ERROR
+} TipoToken;
+
+typedef struct {
+  TipoToken tipo;
+  char* inicio;
+  int longitud;
+  int linea;
+} Token;
+
+typedef struct {
+  const char* inicio;
+  const char* actual;
+  int linea;
+} Analizador;
+
+// Avisamos al resto de archivos que estas variables existen
+extern Analizador mi_analizador;
+extern Token token_actual;
+
+// Firmas de las funciones
+void inicializar_analizador(const char* fuente);
+Token llamar_funciones();
+
+#endif
