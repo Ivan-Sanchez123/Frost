@@ -7,6 +7,7 @@
 #include "lexer.h"
 #include "memoria.h"
 
+// Comprueba si el token de argumento coincide
 void consumir(TipoToken token, const char* mensaje_error) {
   if (token_actual.tipo == token) {
     token_actual = llamar_funciones();
@@ -17,11 +18,13 @@ void consumir(TipoToken token, const char* mensaje_error) {
   }
 }
 
+// Extrae el texto limpio del token y le añade el caracter nulo para usarlo como cadena normal
 void obtener_id(Token t, char* destino) {
   strncpy(destino, t.inicio, t.longitud);
   destino[t.longitud] = '\0';
 }
 
+// Recibe 2 numeros en formato texto y un operador, los pasa a numero y devuelve el resultado de la operacion
 double detectar_operacion(char* primero, Token operador, char* segundo) {
   if (operador.tipo == TOKEN_SUMA) {
     return atof(primero) + atof(segundo);
@@ -42,6 +45,7 @@ double detectar_operacion(char* primero, Token operador, char* segundo) {
   return 0;
 }
 
+// Verifica la estructura crear -> nombre -> = -> valor
 void validar_creacion() {
   consumir(TOKEN_CREAR,
            "ERROR: Comando 'crear' no identificado. SOLUCION: Pon la palabra "
@@ -79,6 +83,7 @@ void validar_creacion() {
   }
 }
 
+// Verifica estructura imprimir -> variable
 void validar_impresion() {
   consumir(TOKEN_IMPRIMIR,
            "ERROR: Comando 'imprimir' no identificado. SOLUCION: Pon la "
@@ -108,6 +113,7 @@ void validar_impresion() {
   }
 }
 
+// Verifica estructura variable -> = -> valor / variable
 void validar_reasignacion() {
   char nombre[50];
   obtener_id(token_actual, nombre);
