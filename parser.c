@@ -60,19 +60,43 @@ void validar_creacion() {
            "de darle valor a tu variable.");
 
   if (token_actual.tipo == TOKEN_ENTERO || token_actual.tipo == TOKEN_DECIMAL ||
-      token_actual.tipo == TOKEN_ID) {
-    double valor_num = 0;
+      token_actual.tipo == TOKEN_ID || token_actual.tipo == TOKEN_TEXTO) {
+    Valor valor_num;
+
+    // Si es del tipo  variable = variable
     if (token_actual.tipo == TOKEN_ID) {
       char otro_nombre[50];
       obtener_id(token_actual, otro_nombre);
       valor_num = buscar_variable(otro_nombre);
-    } else {
+
+      // Si es del tipo  variable = numero
+    } else if(token_actual.tipo == TOKEN_ENTERO || token_actual.tipo == TOKEN_DECIMAL) {
       char texto_num[50];
+      valor_num.tipo = TIPO_NUMERO;
       obtener_id(token_actual, texto_num);
-      valor_num = atof(texto_num);
+      valor_num.dato.numero = atof(texto_num);
+
+      // Si es del tipo  variable = "texto"
+    } else{
+      valor_num.tipo = TIPO_TEXTO;
+      char* texto_temp = malloc(token_actual.longitud + 1);
+      strncpy(texto_temp, token_actual.inicio, token_actual.longitud);
+      texto_temp[token_actual.longitud] = '\0';
+      valor_num.dato.texto = texto_temp;
     }
-    token_actual = llamar_funciones();
+
+    // Guardar la variable con el valor calculado en todo lo anterior
     guardar_variable(nombre, valor_num);
+
+    // Si era texto, liberar el espacio de la variable temporal
+    if(token_actual.tipo == TOKEN_TEXTO) {
+      free(valor_num.dato.texto);
+    }
+
+    // Avanzar el token
+    token_actual = llamar_funciones();
+
+
   } else {
     printf(
         "ERROR: Tipo de dato no corresponde con el valor de una variable. "
@@ -89,19 +113,35 @@ void validar_impresion() {
            "ERROR: Comando 'imprimir' no identificado. SOLUCION: Pon la "
            "palabra 'imprimir' antes de la cosa que quieras imprimir.");
 
+  // Si es del tipo  imprimir numero
   if (token_actual.tipo == TOKEN_ENTERO || token_actual.tipo == TOKEN_DECIMAL) {
     char texto_num[50];
     obtener_id(token_actual, texto_num);
     printf("%g\n", atof(texto_num));
     token_actual = llamar_funciones();
+
+    // Si es del tipo  imprimir "texto"
   } else if (token_actual.tipo == TOKEN_TEXTO) {
     printf("%.*s\n", token_actual.longitud, token_actual.inicio);
     token_actual = llamar_funciones();
+
+    // Si es del tipo  imprimir variable
   } else if (token_actual.tipo == TOKEN_ID) {
     char nombre[50];
     obtener_id(token_actual, nombre);
-    double val = buscar_variable(nombre);
-    printf("%g\n", val);
+    Valor val = buscar_variable(nombre);
+    if(val.tipo == TIPO_NUMERO){
+      printf("%g\n", val.dato.numero);
+    }else if(val.tipo == TIPO_TEXTO){
+      printf("%s\n", val.dato.texto);
+    }else{
+      printf(
+        "ERROR: No se encuentra la variable que se quiere imprimir. "
+        "SOLUCION: Comprueba que has escrito bien el nombre de la variable " 
+        "o pon un nombre de una variable que ya hayas creado. "
+        "Linea: %d. \n", token_actual.linea);
+      exit(1);
+    }
     token_actual = llamar_funciones();
   } else {
     printf(
@@ -117,7 +157,10 @@ void validar_impresion() {
 void validar_reasignacion() {
   char nombre[50];
   obtener_id(token_actual, nombre);
-  buscar_variable(nombre);  // Comprueba que exista
+  Valor existe = buscar_variable(nombre);  // Comprueba que exista
+  if(existe.tipo == TIPO_NULO){
+    exit(1); // Parar el programa si no existe esa variable
+  }
   consumir(TOKEN_ID,
            "ERROR: Nombre de variable no esta. SOLUCION: pon el nombre de "
            "variable antes del '='.");
@@ -127,22 +170,43 @@ void validar_reasignacion() {
            "variable de valor.");
 
   if (token_actual.tipo == TOKEN_ENTERO || token_actual.tipo == TOKEN_DECIMAL ||
-      token_actual.tipo == TOKEN_ID) {
-    double nuevo_val = 0;
+      token_actual.tipo == TOKEN_ID || token_actual.tipo == TOKEN_TEXTO) {
+    Valor nuevo_val;
+
+    // Si es del tipo  variable = variable
     if (token_actual.tipo == TOKEN_ID) {
       char otro_nombre[50];
       obtener_id(token_actual, otro_nombre);
       nuevo_val = buscar_variable(otro_nombre);
-    } else {
+
+      // Si es del tipo  variable = numero
+    } else if(token_actual.tipo == TOKEN_ENTERO || token_actual.tipo == TOKEN_DECIMAL){
       char texto_num[50];
       obtener_id(token_actual, texto_num);
-      nuevo_val = atof(texto_num);
+      nuevo_val.dato.numero = atof(texto_num);
+      nuevo_val.tipo = TIPO_NUMERO;
+
+      // Si es del tipo  variable = "texto"
+    } else{
+      nuevo_val.tipo = TIPO_TEXTO;
+      char* temp = malloc(token_actual.longitud + 1);
+      strncpy(temp, token_actual.inicio, token_actual.longitud);
+      temp[token_actual.longitud] = '\0';
+      nuevo_val.dato.texto = temp;
     }
-    token_actual = llamar_funciones();
     guardar_variable(nombre, nuevo_val);
+
+    // Liberar memoria de la variable temporal usada para guardar el texto
+    if(token_actual.tipo == TOKEN_TEXTO){
+      free(nuevo_val.dato.texto);
+    }
+
+    // Continuar
+    token_actual = llamar_funciones();
   }
 }
 
+// Ejecutar todas las funciones predefinidas
 void parsear() {
   while (token_actual.tipo != TOKEN_FIN_ARCHIVO) {
     if (token_actual.tipo == TOKEN_CREAR) {

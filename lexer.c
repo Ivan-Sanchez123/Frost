@@ -5,7 +5,6 @@
 #include <stdio.h>
 #include <string.h>
 #include <stdlib.h>
-//Cosas que detectará el lenguaje
 
 Analizador mi_analizador;
 Token token_actual;
@@ -53,17 +52,21 @@ Token token_simple(TipoToken tipo) {
 //Funcion que salta los espacios, tabuladores, saltos de linea...
 void saltar_espacios() {
     // Mientras lo que vea el analizador sea un espacio o salto de línea...
-    while (caracter_actual() == ' ' || caracter_actual() == '\t' || 
-           caracter_actual() == '\r' || caracter_actual() == '\n') {
-        
-        char c = caracter_actual(); // Guardamos el caracter en una variable 'c'
+    while (1){
+        char c = caracter_actual();
 
-        if (c == '\n') {
-            mi_analizador.linea++; // Si es salto de línea, sumamos la cuenta
+        if(c == ' ' || c == '\t' || c == '\r'){
+            avanzar();
+        }else if(c == '\n'){
+            mi_analizador.linea++;
+            avanzar();
+        }else if(c == '#'){
+            while(caracter_actual() != '\n' && caracter_actual() != '\0'){
+                avanzar();
+            }
+        }else{
+            break;
         }
-        
-        // En cualquier caso (espacio o salto), avanzamos el puntero
-        mi_analizador.actual++;
     }
 }
 Token detectar_palabra(){

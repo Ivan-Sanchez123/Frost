@@ -29,7 +29,7 @@ extern Variable tabla_simbolos[100];
 // Definir maximo numero de variables
 extern int contador_variables;
 
-void guardar_variable(char* nombre_nuevo, double valor_nuevo);
-double buscar_variable(char* nombre_buscado);
+void guardar_variable(char* nombre_nuevo, Valor valor_nuevo);
+Valor buscar_variable(char* nombre_buscado);
 
 #endif
