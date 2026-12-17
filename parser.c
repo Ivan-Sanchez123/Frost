@@ -9,9 +9,9 @@
 
 // Comprueba si el token de argumento coincide
 void consumir(TipoToken token, const char* mensaje_error) {
-  if (token_actual.tipo == token) {
+  if(token_actual.tipo == token){
     token_actual = llamar_funciones();
-  } else {
+  }else{
     printf("%s", mensaje_error);
     printf(" Linea: %d.\n", token_actual.linea);
     exit(1);
@@ -24,25 +24,124 @@ void obtener_id(Token t, char* destino) {
   destino[t.longitud] = '\0';
 }
 
+// Funcion para pasar de TOKEN_ENTERO o TOKEN_DECIMAL o TOKEN_ID a double
+double obtener_valor_final(Token token_a_comprobar){
+  if(token_a_comprobar.tipo == TOKEN_ENTERO || token_a_comprobar.tipo == TOKEN_DECIMAL){
+
+    // Temporal para poder saber el valor del numero
+    char temp[50];
+    obtener_id(token_a_comprobar, temp);
+    return atof(temp);
+  }else if(token_a_comprobar.tipo == TOKEN_ID){
+
+    // Temporal para poder saber el valor de la variable
+    char temp[50];
+    obtener_id(token_a_comprobar, temp);
+    Valor val = buscar_variable(temp);
+
+    // Si es numero
+    if(val.tipo == TIPO_NUMERO){
+      return val.dato.numero;
+
+      // Si es texto
+    }else if(val.tipo == TIPO_TEXTO){
+      return atof(val.dato.texto);
+
+      // Si es nulo (no existe)
+    }else{
+      printf(
+        "ERROR: La variable no esta definida. SOLUCION: Cambia la variable o creala para poder usarla. Linea: %d.\n",
+        token_a_comprobar.linea
+      );
+      exit(1);
+    }
+  }
+  return 0;
+}
+
 // Recibe 2 numeros en formato texto y un operador, los pasa a numero y devuelve el resultado de la operacion
-double detectar_operacion(char* primero, Token operador, char* segundo) {
-  if (operador.tipo == TOKEN_SUMA) {
-    return atof(primero) + atof(segundo);
+double detectar_operacion(double primero, Token operador, double segundo) {
+  if(operador.tipo == TOKEN_SUMA){
+    return primero + segundo;
   }
-  if (operador.tipo == TOKEN_RESTA) {
-    return atof(primero) - atof(segundo);
+  if(operador.tipo == TOKEN_RESTA){
+    return primero - segundo;
   }
-  if (operador.tipo == TOKEN_MULTIPLICACION) {
-    return atof(primero) * atof(segundo);
+  if(operador.tipo == TOKEN_MULTIPLICACION){
+    return primero * segundo;
   }
-  if (operador.tipo == TOKEN_DIVISION) {
-    return atof(primero) / atof(segundo);
+  if(operador.tipo == TOKEN_DIVISION){
+    if(segundo == 0){
+      printf("ERROR: No se puede dividir entre cero. SOLUCION: Asegurate de que el divisor no sea 0. Linea: %d.\n", operador.linea);
+      return 0;
+    }
+    return primero / segundo;
   }
   printf(
       "ERROR: Operador no reconocido. SOLUCION: Cambia el operador por +, -, "
       "*, o /. Linea: %d.\n",
       token_actual.linea);
   return 0;
+}
+
+// Funcion para resolver parentesis, negativos, numeros y variables
+double evaluar_factor() {
+  // Si empieza por parentesis abierto '('
+  if(token_actual.tipo == TOKEN_PAREN_IZQ){
+    consumir(TOKEN_PAREN_IZQ,
+             "ERROR: Parentesis de apertura no valido. SOLUCION: Usa '(' "
+             "para abrir una operacion.");
+    double resultado = evaluar_matematica();
+    consumir(TOKEN_PAREN_DER,
+             "ERROR: Falta cerrar un parentesis. SOLUCION: Añade ')' al "
+             "final de la operacion.");
+    return resultado;
+  }
+
+  // Si es un numero negativo (ej. -5 o -(2 + 3))
+  if(token_actual.tipo == TOKEN_RESTA){
+    consumir(TOKEN_RESTA,
+             "ERROR: Signo negativo no valido. SOLUCION: Pon un numero o "
+             "parentesis despues de '-'.");
+    return -evaluar_factor();
+  }
+
+  // Si es un numero o una variable
+  double valor = obtener_valor_final(token_actual);
+  consumir(token_actual.tipo,
+           "ERROR: Operando no valido. SOLUCION: Pon un numero, una variable "
+           "o un parentesis.");
+  return valor;
+}
+
+// Funcion para resolver multiplicaciones y divisiones antes que sumas y restas
+double evaluar_termino() {
+  double primero = evaluar_factor();
+
+  while(token_actual.tipo == TOKEN_MULTIPLICACION ||
+        token_actual.tipo == TOKEN_DIVISION){
+    Token op = token_actual;
+    consumir(op.tipo,
+             "ERROR: Operador no valido. SOLUCION: Pon '*' o '/'.");
+    double segundo = evaluar_factor();
+    primero = detectar_operacion(primero, op, segundo);
+  }
+
+  return primero;
+}
+
+// Funcion para detectar operaciones y llamar a detectar_operacion
+double evaluar_matematica() {
+  double primero = evaluar_termino();
+
+  while(token_actual.tipo == TOKEN_SUMA || token_actual.tipo == TOKEN_RESTA){
+    Token op = token_actual;
+    consumir(op.tipo, "ERROR: Operador no valido. SOLUCION: Pon '+' o '-'.");
+    double segundo = evaluar_termino();
+    primero = detectar_operacion(primero, op, segundo);
+  }
+
+  return primero;
 }
 
 // Verifica la estructura crear -> nombre -> = -> valor
@@ -59,45 +158,76 @@ void validar_creacion() {
            "ERROR: Signo '=' no reconocido. SOLUCION: Pon un signo '=' antes "
            "de darle valor a tu variable.");
 
-  if (token_actual.tipo == TOKEN_ENTERO || token_actual.tipo == TOKEN_DECIMAL ||
-      token_actual.tipo == TOKEN_ID || token_actual.tipo == TOKEN_TEXTO) {
-    Valor valor_num;
+  if(token_actual.tipo == TOKEN_ENTERO || token_actual.tipo == TOKEN_DECIMAL ||
+     token_actual.tipo == TOKEN_ID || token_actual.tipo == TOKEN_TEXTO ||
+     token_actual.tipo == TOKEN_LEER || token_actual.tipo == TOKEN_PAREN_IZQ ||
+     token_actual.tipo == TOKEN_RESTA || token_actual.tipo == TOKEN_TIPO){
+
+    Valor valor_final;
 
     // Si es del tipo  variable = variable
-    if (token_actual.tipo == TOKEN_ID) {
+    if(token_actual.tipo == TOKEN_ID){
+
       char otro_nombre[50];
       obtener_id(token_actual, otro_nombre);
-      valor_num = buscar_variable(otro_nombre);
+
+      // Si la variable es de tipo numero
+      if(buscar_variable(otro_nombre).tipo == TIPO_NUMERO){
+        valor_final.dato.numero = evaluar_matematica();
+        valor_final.tipo = TIPO_NUMERO;
+
+        // Si la variable es tipo texto
+      }else if(buscar_variable(otro_nombre).tipo == TIPO_TEXTO){
+        valor_final = buscar_variable(otro_nombre);
+        token_actual = llamar_funciones();
+
+        // Si la variable no esta definida
+      }else{
+        printf(
+          "ERROR: La variable '%s' no existe. SOLUCION: Creala antes de "
+          "asignarla a otra variable. Linea %d.\n", otro_nombre, token_actual.linea
+        );
+        exit(1);
+      }
 
       // Si es del tipo  variable = numero
-    } else if(token_actual.tipo == TOKEN_ENTERO || token_actual.tipo == TOKEN_DECIMAL) {
-      char texto_num[50];
-      valor_num.tipo = TIPO_NUMERO;
-      obtener_id(token_actual, texto_num);
-      valor_num.dato.numero = atof(texto_num);
+    }else if(token_actual.tipo == TOKEN_ENTERO || token_actual.tipo == TOKEN_DECIMAL ||
+             token_actual.tipo == TOKEN_PAREN_IZQ || token_actual.tipo == TOKEN_RESTA){
+      valor_final.tipo = TIPO_NUMERO;
+      valor_final.dato.numero = evaluar_matematica();
 
       // Si es del tipo  variable = "texto"
-    } else{
-      valor_num.tipo = TIPO_TEXTO;
+    }else if(token_actual.tipo == TOKEN_TEXTO){
+      valor_final.tipo = TIPO_TEXTO;
       char* texto_temp = malloc(token_actual.longitud + 1);
       strncpy(texto_temp, token_actual.inicio, token_actual.longitud);
       texto_temp[token_actual.longitud] = '\0';
-      valor_num.dato.texto = texto_temp;
+      valor_final.dato.texto = texto_temp;
+
+      guardar_variable(nombre, valor_final);
+      free(texto_temp);
+      token_actual = llamar_funciones();
+      return;
+
+      // Si es del tipo variable = leer(mensaje)
+    }else if(token_actual.tipo == TOKEN_LEER){
+      valor_final = evaluar_lectura();
+      guardar_variable(nombre, valor_final);
+      if(valor_final.tipo == TIPO_TEXTO){
+        free(valor_final.dato.texto);
+      }
+      return;
+    }else if(token_actual.tipo == TOKEN_TIPO){
+      valor_final.tipo = TIPO_TEXTO;
+      valor_final.dato.texto = (char*)evaluar_tipo();
+      guardar_variable(nombre, valor_final);
+      return;
     }
 
     // Guardar la variable con el valor calculado en todo lo anterior
-    guardar_variable(nombre, valor_num);
+    guardar_variable(nombre, valor_final);
 
-    // Si era texto, liberar el espacio de la variable temporal
-    if(token_actual.tipo == TOKEN_TEXTO) {
-      free(valor_num.dato.texto);
-    }
-
-    // Avanzar el token
-    token_actual = llamar_funciones();
-
-
-  } else {
+  }else{
     printf(
         "ERROR: Tipo de dato no corresponde con el valor de una variable. "
         "SOLUCION: Pon un numero entero, un numero decimal o el nombre de "
@@ -106,51 +236,75 @@ void validar_creacion() {
     exit(1);
   }
 }
-
-// Verifica estructura imprimir -> variable
-void validar_impresion() {
+// Verifica estructura imprimir -> ( -> cosas -> )
+void validar_impresion(){
   consumir(TOKEN_IMPRIMIR,
            "ERROR: Comando 'imprimir' no identificado. SOLUCION: Pon la "
            "palabra 'imprimir' antes de la cosa que quieras imprimir.");
+  consumir(TOKEN_PAREN_IZQ,
+           "ERROR: Falta abrir parentesis en 'imprimir'. SOLUCION: Escribe "
+           "imprimir(...) poniendo lo que quieras mostrar dentro.");
 
-  // Si es del tipo  imprimir numero
-  if (token_actual.tipo == TOKEN_ENTERO || token_actual.tipo == TOKEN_DECIMAL) {
-    char texto_num[50];
-    obtener_id(token_actual, texto_num);
-    printf("%g\n", atof(texto_num));
-    token_actual = llamar_funciones();
+  // Si es del tipo imprimir(numero)
+  if(token_actual.tipo == TOKEN_ENTERO || token_actual.tipo == TOKEN_DECIMAL ||
+     token_actual.tipo == TOKEN_PAREN_IZQ || token_actual.tipo == TOKEN_RESTA){
+    printf("%g\n", evaluar_matematica());
 
-    // Si es del tipo  imprimir "texto"
-  } else if (token_actual.tipo == TOKEN_TEXTO) {
+    // Si es del tipo imprimir("texto")
+  }else if(token_actual.tipo == TOKEN_TEXTO){
     printf("%.*s\n", token_actual.longitud, token_actual.inicio);
     token_actual = llamar_funciones();
 
-    // Si es del tipo  imprimir variable
-  } else if (token_actual.tipo == TOKEN_ID) {
+    // Si es del tipo imprimir(variable)
+  }else if(token_actual.tipo == TOKEN_ID){
     char nombre[50];
     obtener_id(token_actual, nombre);
     Valor val = buscar_variable(nombre);
+
+    // Si la variable es numero
     if(val.tipo == TIPO_NUMERO){
-      printf("%g\n", val.dato.numero);
+      printf("%g\n", evaluar_matematica());
+
+      // Si la variable es texto
     }else if(val.tipo == TIPO_TEXTO){
       printf("%s\n", val.dato.texto);
+      token_actual = llamar_funciones();
+
+      // Si no esta definida
     }else{
       printf(
         "ERROR: No se encuentra la variable que se quiere imprimir. "
         "SOLUCION: Comprueba que has escrito bien el nombre de la variable " 
         "o pon un nombre de una variable que ya hayas creado. "
-        "Linea: %d. \n", token_actual.linea);
+        "Linea: %d.\n", token_actual.linea);
       exit(1);
     }
-    token_actual = llamar_funciones();
-  } else {
+
+    // Si es imprimir(leer(mensaje))
+  }else if(token_actual.tipo == TOKEN_LEER){
+    Valor temp = evaluar_lectura();
+    if(temp.tipo == TIPO_NUMERO){
+      printf("%g\n", temp.dato.numero);
+    }else if(temp.tipo == TIPO_TEXTO){
+      printf("%s\n", temp.dato.texto);
+      free(temp.dato.texto);
+    }
+
+  }else if(token_actual.tipo == TOKEN_TIPO){
+    printf("%s\n", evaluar_tipo());
+  
+  }else{
     printf(
         "ERROR: No es posible imprimir el tipo de dato introducido. SOLUCION: "
         "Pon un numero entero, un numero decimal, un texto entre comillas "
-        "dobles (\") o el nombre de otra variable. Linea: %d.\n",
+        "dobles (\") o el nombre de otra variable dentro de imprimir(...). Linea: %d.\n",
         token_actual.linea);
     exit(1);
   }
+
+  consumir(TOKEN_PAREN_DER,
+           "ERROR: Falta cerrar el parentesis de 'imprimir'. SOLUCION: Añade "
+           "')' al final de imprimir(...).");
 }
 
 // Verifica estructura variable -> = -> valor / variable
@@ -159,63 +313,181 @@ void validar_reasignacion() {
   obtener_id(token_actual, nombre);
   Valor existe = buscar_variable(nombre);  // Comprueba que exista
   if(existe.tipo == TIPO_NULO){
+    printf(
+        "ERROR: La variable '%s' no existe. SOLUCION: Creala primero con "
+        "'crear %s = ...'. Linea: %d.\n",
+        nombre, nombre, token_actual.linea);
     exit(1); // Parar el programa si no existe esa variable
   }
   consumir(TOKEN_ID,
            "ERROR: Nombre de variable no esta. SOLUCION: pon el nombre de "
            "variable antes del '='.");
-  consumir(TOKEN_IGUAL,
+  
+  // Si el token siguiente es un igual (variable = algo);
+  if(token_actual.tipo == TOKEN_IGUAL){
+    consumir(TOKEN_IGUAL,
            "ERROR: No hay signo '=' despues del nombre de la variable. "
            "SOLUCION: Pon el signo '=' despues del nombre para cambiar la "
            "variable de valor.");
 
-  if (token_actual.tipo == TOKEN_ENTERO || token_actual.tipo == TOKEN_DECIMAL ||
-      token_actual.tipo == TOKEN_ID || token_actual.tipo == TOKEN_TEXTO) {
+    if(token_actual.tipo == TOKEN_ENTERO || token_actual.tipo == TOKEN_DECIMAL ||
+       token_actual.tipo == TOKEN_ID || token_actual.tipo == TOKEN_TEXTO ||
+       token_actual.tipo == TOKEN_LEER || token_actual.tipo == TOKEN_PAREN_IZQ ||
+       token_actual.tipo == TOKEN_RESTA || token_actual.tipo == TOKEN_TIPO){
+      Valor nuevo_val;
+
+      // Si es del tipo variable = variable
+      if(token_actual.tipo == TOKEN_ID){
+        char otro_nombre[50];
+        obtener_id(token_actual, otro_nombre);
+        Valor buscada = buscar_variable(otro_nombre);
+        if(buscada.tipo == TIPO_NUMERO){
+          nuevo_val.tipo = TIPO_NUMERO;
+          nuevo_val.dato.numero = evaluar_matematica();
+        }else if(buscada.tipo == TIPO_TEXTO){
+          nuevo_val = buscada;
+          token_actual = llamar_funciones();
+        }else{
+          printf(
+              "ERROR: La variable '%s' no existe. SOLUCION: Creala antes de "
+              "asignarla a otra variable. Linea: %d.\n",
+              otro_nombre, token_actual.linea);
+          exit(1);
+        }
+
+        // Si es del tipo variable = numero / parentesis / negativo
+      }else if(token_actual.tipo == TOKEN_ENTERO || token_actual.tipo == TOKEN_DECIMAL ||
+               token_actual.tipo == TOKEN_PAREN_IZQ || token_actual.tipo == TOKEN_RESTA){
+        nuevo_val.dato.numero = evaluar_matematica();
+        nuevo_val.tipo = TIPO_NUMERO;
+
+        // Si es del tipo variable = "texto"
+      }else if(token_actual.tipo == TOKEN_TEXTO){
+        nuevo_val.tipo = TIPO_TEXTO;
+        char* temp = malloc(token_actual.longitud + 1);
+        strncpy(temp, token_actual.inicio, token_actual.longitud);
+        temp[token_actual.longitud] = '\0';
+        nuevo_val.dato.texto = temp;
+
+        guardar_variable(nombre, nuevo_val);
+        free(temp);
+        token_actual = llamar_funciones();
+        return;
+
+        // Si es del tipo variable = leer(mensaje)
+      }else if(token_actual.tipo == TOKEN_LEER){
+        nuevo_val = evaluar_lectura();
+        guardar_variable(nombre, nuevo_val);
+        if(nuevo_val.tipo == TIPO_TEXTO){
+          free(nuevo_val.dato.texto);
+        }
+        return;
+      }else if(token_actual.tipo == TOKEN_TIPO){
+        nuevo_val.tipo = TIPO_TEXTO;
+        nuevo_val.dato.texto = (char*)evaluar_tipo();
+        guardar_variable(nombre, nuevo_val);
+        return;
+      }
+
+      guardar_variable(nombre, nuevo_val);
+
+    }else{
+      printf(
+          "ERROR: Tipo de dato no corresponde con el valor de una variable. "
+          "SOLUCION: Pon un numero entero, un numero decimal, un texto o el "
+          "nombre de otra variable. Linea: %d.\n",
+          token_actual.linea);
+      exit(1);
+    }
+  
+  // Si tiene la estructura variable (+,-,*,/) algo
+  }else if(token_actual.tipo == TOKEN_SUMA || token_actual.tipo == TOKEN_RESTA ||
+           token_actual.tipo == TOKEN_MULTIPLICACION || token_actual.tipo == TOKEN_DIVISION){
+    if(existe.tipo != TIPO_NUMERO){
+      printf(
+          "ERROR: No puedes hacer operaciones matematicas con la variable de "
+          "texto '%s'. SOLUCION: Usa una variable numerica. Linea: %d.\n",
+          nombre, token_actual.linea);
+      exit(1);
+    }
+    Token op = token_actual;
+    consumir(op.tipo, "ERROR: Operador no valido. SOLUCION: Cambia el operador por '+', '-', '*' o '/'.");
+    double segundo = obtener_valor_final(token_actual);
+    consumir(token_actual.tipo, "ERROR: Segundo termino no valido. SOLUCION: Cambia el segundo termino por un numero o variable que ya hayas creado.");
     Valor nuevo_val;
-
-    // Si es del tipo  variable = variable
-    if (token_actual.tipo == TOKEN_ID) {
-      char otro_nombre[50];
-      obtener_id(token_actual, otro_nombre);
-      nuevo_val = buscar_variable(otro_nombre);
-
-      // Si es del tipo  variable = numero
-    } else if(token_actual.tipo == TOKEN_ENTERO || token_actual.tipo == TOKEN_DECIMAL){
-      char texto_num[50];
-      obtener_id(token_actual, texto_num);
-      nuevo_val.dato.numero = atof(texto_num);
-      nuevo_val.tipo = TIPO_NUMERO;
-
-      // Si es del tipo  variable = "texto"
-    } else{
-      nuevo_val.tipo = TIPO_TEXTO;
-      char* temp = malloc(token_actual.longitud + 1);
-      strncpy(temp, token_actual.inicio, token_actual.longitud);
-      temp[token_actual.longitud] = '\0';
-      nuevo_val.dato.texto = temp;
-    }
+    nuevo_val.tipo = TIPO_NUMERO;
+    nuevo_val.dato.numero = detectar_operacion(existe.dato.numero, op, segundo);
     guardar_variable(nombre, nuevo_val);
+  }else{
+    printf(
+        "ERROR: Se esperaba '=' o un operador (+, -, *, /) despues de '%s'. "
+        "SOLUCION: Escribe '%s = valor' o '%s + 1'. Linea: %d.\n",
+        nombre, nombre, nombre, token_actual.linea);
+    exit(1);
+  }
+}
 
-    // Liberar memoria de la variable temporal usada para guardar el texto
-    if(token_actual.tipo == TOKEN_TEXTO){
-      free(nuevo_val.dato.texto);
-    }
+// Funcion para leer entrada del teclado (input)
+Valor evaluar_lectura(){
+  consumir(TOKEN_LEER, "ERROR: No se encuentra el comando 'leer'. SOLUCION: Escribe leer(...) para pedir datos.");
+  consumir(TOKEN_PAREN_IZQ, "ERROR: Falta abrir parentesis en 'leer'. SOLUCION: Escribe leer(\"mensaje\") o leer().");
+  if(token_actual.tipo == TOKEN_TEXTO){
+    printf("%.*s", token_actual.longitud, token_actual.inicio);
+    consumir(TOKEN_TEXTO, "ERROR: Mensaje de recibida no definido. SOLUCION: Pon un mensaje de recibida valido.");
+  }
+  consumir(TOKEN_PAREN_DER, "ERROR: Falta cerrar el parentesis de 'leer'. SOLUCION: Añade ')' al final de leer(...).");
 
-    // Continuar
-    token_actual = llamar_funciones();
+  char entrada[256];
+  Valor resultado;
+  fgets(entrada, sizeof(entrada), stdin);
+  entrada[strcspn(entrada, "\n")] = '\0';
+  char* fin_ptr;
+  double num = strtod(entrada, &fin_ptr);
+  if(entrada[0] != '\0' && *fin_ptr == '\0'){
+    resultado.tipo = TIPO_NUMERO;
+    resultado.dato.numero = num;
+  }else{
+    resultado.tipo = TIPO_TEXTO;
+    resultado.dato.texto = malloc(strlen(entrada) + 1);
+    strcpy(resultado.dato.texto, entrada);
+  }
+  return resultado;
+}
+
+// Funcion para comprobar el comando  tipo(variable)
+const char* evaluar_tipo(){
+  consumir(TOKEN_TIPO, "ERROR: No se detecto el comando tipo(). SOLUCION: Agrega el comando tipo() para saber el tipo de tu variable");
+  consumir(TOKEN_PAREN_IZQ, "ERROR: No se detecto el caracter '(' despues de tipo. SOLUCION: Agrega el caracter '(' antes de poner tu variable.");
+  char nombre[50];
+  obtener_id(token_actual, nombre);
+  consumir(TOKEN_ID, "ERROR: No se encuentra la variable de la que quieres saber el tipo. SOLUCION: Introduce tu variable en el comando tipo(variable) para saber su tipo.");
+  consumir(TOKEN_PAREN_DER, "ERROR: No se detecto el caracter ')' despues del comando tipo. SOLUCION: Agrega el caracter ')' despues del comando tipo.");
+  Valor val = buscar_variable(nombre);
+
+  // Si es numero
+  if(val.tipo == TIPO_NUMERO){
+    return "numero";
+
+    // Si es texto
+  }else if(val.tipo == TIPO_TEXTO){
+    return "texto";
+
+    // Si es nulo
+  }else{
+    return "nulo";
   }
 }
 
 // Ejecutar todas las funciones predefinidas
 void parsear() {
-  while (token_actual.tipo != TOKEN_FIN_ARCHIVO) {
-    if (token_actual.tipo == TOKEN_CREAR) {
+  while(token_actual.tipo != TOKEN_FIN_ARCHIVO){
+    if(token_actual.tipo == TOKEN_CREAR){
       validar_creacion();
-    } else if (token_actual.tipo == TOKEN_IMPRIMIR) {
+    }else if(token_actual.tipo == TOKEN_IMPRIMIR){
       validar_impresion();
-    } else if (token_actual.tipo == TOKEN_ID) {
+    }else if(token_actual.tipo == TOKEN_ID){
       validar_reasignacion();
-    } else {
+    }else{
       printf(
           "ERROR: Las funciones escritas no existen. SOLUCION: Prueba con "
           "palabras como 'crear' o 'imprimir'. Linea: %d.\n",

@@ -1,2 +1,29 @@
-crear manzana = 38
-imprimir manzana
+# ==========================================
+#   FROST - Ejemplo de demostracion
+# ==========================================
+
+# 1. Variables y tipado dinamico
+crear saludo = "Bienvenido a FROST"
+imprimir(saludo)
+imprimir(tipo(saludo))
+
+# 2. Operaciones matematicas con jerarquia y parentesis
+crear calculo = (10 + 5) * 2 - 6 / 3
+imprimir("Resultado de (10 + 5) * 2 - 6 / 3:")
+imprimir(calculo)
+
+# 3. Atajo tipo Scratch (modifica la variable directamente)
+calculo + 2
+imprimir("Despues de hacer 'calculo + 2':")
+imprimir(calculo)
+
+# 4. Entrada interactiva por teclado y deteccion de tipo
+crear nombre_usuario = leer("Como te llamas? ")
+crear edad_usuario = leer("Cuantos anos tienes? ")
+
+imprimir("Tipo de dato detectado para tu edad:")
+crear tipo_edad = tipo(edad_usuario)
+imprimir(tipo_edad)
+
+imprimir("El ano que viene tendras:")
+imprimir(edad_usuario + 1)

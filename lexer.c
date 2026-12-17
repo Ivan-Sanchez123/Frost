@@ -109,11 +109,11 @@ Token detectar_crear_o_id(){
 
     const char* inicio_texto = mi_analizador.actual;
 
-    if(isalpha(caracter_actual())){
+    if(isalpha(caracter_actual()) || caracter_actual() == '_'){
 
         mi_analizador.actual++;
 
-        while(isalnum(caracter_actual())){
+        while(isalnum(caracter_actual()) || caracter_actual() == '_'){
             mi_analizador.actual++;
         }
     }
@@ -133,6 +133,22 @@ Token detectar_crear_o_id(){
         imprimir_token.longitud = longitud;
         imprimir_token.tipo = TOKEN_IMPRIMIR;
         return imprimir_token;
+    }
+    if(longitud == 4 && strncmp(inicio_texto, "leer", 4) == 0){
+        Token leer_token;
+        leer_token.tipo = TOKEN_LEER;
+        leer_token.longitud = longitud;
+        leer_token.inicio = (char*)inicio_texto;
+        leer_token.linea = mi_analizador.linea;
+        return leer_token;
+    }
+    if(longitud == 4 && strncmp(inicio_texto, "tipo", 4) == 0){
+        Token tipo_token;
+        tipo_token.tipo = TOKEN_TIPO;
+        tipo_token.longitud = longitud;
+        tipo_token.inicio = (char*)inicio_texto;
+        tipo_token.linea = mi_analizador.linea;
+        return tipo_token;
     }
     Token id_token;
     id_token.tipo = TOKEN_ID;
@@ -192,7 +208,7 @@ Token llamar_funciones(){
         return fin;
     }
     char c = caracter_actual();
-    if(isalpha(c)) return detectar_crear_o_id();
+    if(isalpha(c) || c == '_') return detectar_crear_o_id();
     if(isdigit(c)) return detectar_numero_o_decimal();
     if(c == '"') return detectar_palabra();
     switch(c){
@@ -215,6 +231,14 @@ Token llamar_funciones(){
         case '=':
             mi_analizador.actual++;
             return token_simple(TOKEN_IGUAL);
+            break;
+        case '(':
+            mi_analizador.actual++;
+            return token_simple(TOKEN_PAREN_IZQ);
+            break;
+        case ')':
+            mi_analizador.actual++;
+            return token_simple(TOKEN_PAREN_DER);
             break;
         default:
             return token_simple(TOKEN_ERROR);

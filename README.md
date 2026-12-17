@@ -53,8 +53,10 @@ gcc main.c lexer.c memoria.c parser.c -o frost
 - [x] Modular C architecture (`lexer`, `memoria`, `parser`, `main`)
 - [x] Variable creation, reassignment, and printing
 - [x] Beginner-friendly error messages with solutions
-- [ ] String storage inside variables
-- [ ] Arithmetic expression evaluator (`+`, `-`, `*`, `/`, parentheses)
+- [x] String storage inside variables
+- [x] Arithmetic expression evaluator (`+`, `-`, `*`, `/`, parentheses)
+- [x] Functions for knowing the type of a variable
+- [x] Reading inputs from the user
 - [ ] Arbitrary-precision integers (`BigInt`) by default
 - [ ] Custom bit-width integer types and memory pointers
 - [ ] Control flow (`si / sino`, `mientras`, `repetir`) and functions
