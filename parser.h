@@ -16,5 +16,9 @@ double evaluar_termino();
 double evaluar_matematica();
 Valor evaluar_lectura();
 const char* evaluar_tipo();
+int evaluar_condicion();
+void saltar_bloque();
+void ejecutar_bloque();
+void validar_si();
 
 #endif

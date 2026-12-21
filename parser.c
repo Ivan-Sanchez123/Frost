@@ -478,6 +478,188 @@ const char* evaluar_tipo(){
   }
 }
 
+int evaluar_condicion(){
+
+  // Comprueba si la condicion es de textos o de numeros
+  int es_texto = 0;
+  if(token_actual.tipo == TOKEN_TEXTO){
+    es_texto = 1;
+  }else if(token_actual.tipo == TOKEN_ID){
+    char temp[50];
+    obtener_id(token_actual, temp);
+    Valor val = buscar_variable(temp);
+    if(val.tipo == TIPO_TEXTO){
+      es_texto = 1;
+    }else if(val.tipo == TIPO_NULO){
+      printf("ERROR: La variable '%s' no existe. SOLUCION: Creala antes de compararla. Linea: %d.\n", temp, token_actual.linea);
+      exit(1);
+    }
+  }
+
+
+  // Si la condicion es de textos
+  if(es_texto == 1){
+    char izq[256];
+    char der[256];
+
+
+    // Obtener el primer termino
+
+    // Si el primer termino es un texto
+    if(token_actual.tipo == TOKEN_TEXTO){
+      obtener_id(token_actual, izq);
+
+      // Si el primer termino es una variable
+    }else if(token_actual.tipo == TOKEN_ID){
+      char nombre_izq[50];
+      obtener_id(token_actual, nombre_izq);
+      Valor val_izq = buscar_variable(nombre_izq);
+      strcpy(izq, val_izq.dato.texto);
+    }
+    token_actual = llamar_funciones();
+
+
+
+    // Comprobar y guardar el signo del medio
+    if(token_actual.tipo != TOKEN_IGUAL_IGUAL && token_actual.tipo != TOKEN_DIFERENTE){
+      printf("ERROR: Comparador no valido para textos. SOLUCION: Usa '==' o '!='. Linea: %d.\n", token_actual.linea);
+      exit(1);
+    }
+    TipoToken op = token_actual.tipo;
+    token_actual = llamar_funciones();
+
+
+    // Obtener el segundo termino
+
+    // Si el segundo termino es un texto
+    if(token_actual.tipo == TOKEN_TEXTO){
+      obtener_id(token_actual, der);
+
+      // Si el segundo termino es una variable
+    }else if(token_actual.tipo == TOKEN_ID){
+      char nombre_der[50];
+      obtener_id(token_actual, nombre_der);
+      Valor val_der = buscar_variable(nombre_der);
+      strcpy(der, val_der.dato.texto);
+    }
+    token_actual = llamar_funciones();
+
+
+    // Comprobar la condicion y devolver si es verdadera (1) o falsa (0)
+    if(op == TOKEN_IGUAL_IGUAL){
+      return strcmp(izq, der) == 0;
+    }else{
+      return strcmp(izq, der) != 0;
+    }
+  }
+
+
+  // Si la condicion es de numeros
+  if(es_texto == 0){
+
+    double izq = evaluar_matematica();
+
+    TipoToken op = token_actual.tipo;
+    if(op != TOKEN_IGUAL_IGUAL && op != TOKEN_DIFERENTE && op != TOKEN_MAYOR &&
+      op != TOKEN_MENOR && op != TOKEN_MAYOR_IGUAL && op != TOKEN_MENOR_IGUAL){
+      printf("ERROR: Falta un operador de comparacion valido. SOLUCION: Usa ==, !=, >, <, >= o <=. Linea: %d.\n", token_actual.linea);
+      exit(1);
+    }
+    token_actual = llamar_funciones();
+
+    double der = evaluar_matematica();
+
+    if(op == TOKEN_IGUAL_IGUAL) return izq == der;
+    if(op == TOKEN_DIFERENTE) return izq != der;
+    if(op == TOKEN_MAYOR) return izq > der;
+    if(op == TOKEN_MENOR) return izq < der;
+    if(op == TOKEN_MAYOR_IGUAL) return izq >= der;
+    if(op == TOKEN_MENOR_IGUAL) return izq <= der;
+  }
+  return 0;
+}
+
+
+// Funcion para saltar un bloque encerrado entre { }
+void saltar_bloque(){
+  token_actual = llamar_funciones();
+  int contador_llaves = 1;
+  while(contador_llaves != 0){
+    if(token_actual.tipo == TOKEN_LLAVE_DER){
+      contador_llaves--;
+    }else if(token_actual.tipo == TOKEN_LLAVE_IZQ){
+      contador_llaves++;
+    }else if(token_actual.tipo == TOKEN_FIN_ARCHIVO){
+      printf("ERROR: Falta cerrar una llave '}'. SOLUCION: Asegurate de cerrar todos los bloques con '}'. Linea: %d.\n");
+      exit(1);
+    }
+    token_actual = llamar_funciones();
+  }
+}
+
+// Ejecuta todas las instrucciones dentro de un bloque { }
+void ejecutar_bloque(){
+  consumir(TOKEN_LLAVE_IZQ,
+           "ERROR: Falta abrir llave '{'. SOLUCION: Pon '{' para iniciar el bloque.");
+
+  while(token_actual.tipo != TOKEN_LLAVE_DER && token_actual.tipo != TOKEN_FIN_ARCHIVO){
+    if(token_actual.tipo == TOKEN_CREAR){
+      validar_creacion();
+    }else if(token_actual.tipo == TOKEN_IMPRIMIR){
+      validar_impresion();
+    }else if(token_actual.tipo == TOKEN_ID){
+      validar_reasignacion();
+    }else if(token_actual.tipo == TOKEN_SI){
+      validar_si();
+    }else{
+      printf(
+          "ERROR: Instruccion no reconocida dentro del bloque. SOLUCION: Usa "
+          "comandos validos como 'crear', 'imprimir' o 'si'. Linea: %d.\n",
+          token_actual.linea);
+      exit(1);
+    }
+  }
+
+  consumir(TOKEN_LLAVE_DER,
+           "ERROR: Falta cerrar llave '}'. SOLUCION: Pon '}' al final del bloque.");
+}
+
+// Funcion para validar la estructura y ejecucion de un "si"
+void validar_si(){
+  consumir(TOKEN_SI, "ERROR: Comando 'si' no identificado. SOLUCION: Pon un 'si' antes de tu condicion para poder comprobarla.");
+  consumir(TOKEN_PAREN_IZQ, "ERROR: Falta abrir parentesis despues del 'si'. SOLUCION: Pon el signo '(' despues de la palabra 'si'.");
+  int condicion = evaluar_condicion();
+  consumir(TOKEN_PAREN_DER, "ERROR: Falta cerrar el parentesis en 'si'. SOLUCION: Pon ')' despues de la condicion del 'si'.");
+
+  if(token_actual.tipo != TOKEN_LLAVE_IZQ){
+    printf("ERROR: Falta abrir la llave despues de la condicion. SOLUCION: Pon el signo '{' despues de la condicion. Linea: %d.\n", token_actual.linea);
+    exit(1);
+  }
+
+  if(condicion == 1){
+    ejecutar_bloque();
+    if(token_actual.tipo == TOKEN_SINO){
+      token_actual = llamar_funciones();
+      if(token_actual.tipo != TOKEN_LLAVE_IZQ){
+        printf("ERROR: Falta abrir la llave despues del 'sino'. SOLUCION: Pon el signo '{' despues del 'sino'. Linea: %d.\n", token_actual.linea);
+        exit(1);
+      }
+      saltar_bloque();
+    }
+  }else if(condicion == 0){
+    saltar_bloque();
+    if(token_actual.tipo == TOKEN_SINO){
+      token_actual = llamar_funciones();
+      if(token_actual.tipo == TOKEN_LLAVE_IZQ){
+        ejecutar_bloque();
+      }else{
+        printf("ERROR: Falta abrir la llave despues del 'sino'. SOLUCION: Pon el signo '{' despues de la palabra 'sino'. Linea: %d.\n", token_actual.linea);
+        exit(1);
+      }
+    }
+  }
+}
+
 // Ejecutar todas las funciones predefinidas
 void parsear() {
   while(token_actual.tipo != TOKEN_FIN_ARCHIVO){
@@ -487,6 +669,8 @@ void parsear() {
       validar_impresion();
     }else if(token_actual.tipo == TOKEN_ID){
       validar_reasignacion();
+    }else if(token_actual.tipo == TOKEN_SI){
+      validar_si();
     }else{
       printf(
           "ERROR: Las funciones escritas no existen. SOLUCION: Prueba con "

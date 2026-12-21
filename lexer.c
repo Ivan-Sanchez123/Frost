@@ -150,6 +150,22 @@ Token detectar_crear_o_id(){
         tipo_token.linea = mi_analizador.linea;
         return tipo_token;
     }
+    if(longitud == 2 && strncmp(inicio_texto, "si", 2) == 0){
+        Token si_token;
+        si_token.tipo = TOKEN_SI;
+        si_token.longitud = longitud;
+        si_token.inicio = (char*)inicio_texto;
+        si_token.linea = mi_analizador.linea;
+        return si_token;
+    }
+    if(longitud == 4 && strncmp(inicio_texto, "sino", 4) == 0){
+        Token sino_token;
+        sino_token.tipo = TOKEN_SINO;
+        sino_token.longitud = longitud;
+        sino_token.inicio = (char*)inicio_texto;
+        sino_token.linea = mi_analizador.linea;
+        return sino_token;
+    }
     Token id_token;
     id_token.tipo = TOKEN_ID;
     id_token.longitud = longitud;
@@ -229,6 +245,13 @@ Token llamar_funciones(){
             return token_simple(TOKEN_DIVISION);
             break;
         case '=':
+            if(caracter_siguiente() == '='){
+                mi_analizador.actual += 2;
+                Token t = token_simple(TOKEN_IGUAL_IGUAL);
+                t.inicio = (char*)mi_analizador.actual - 2;
+                t.longitud = 2;
+                return t;
+            }
             mi_analizador.actual++;
             return token_simple(TOKEN_IGUAL);
             break;
@@ -239,6 +262,47 @@ Token llamar_funciones(){
         case ')':
             mi_analizador.actual++;
             return token_simple(TOKEN_PAREN_DER);
+            break;
+        case '!':
+            if(caracter_siguiente() == '='){
+                mi_analizador.actual += 2;
+                Token t = token_simple(TOKEN_DIFERENTE);
+                t.inicio = (char*)mi_analizador.actual - 2;
+                t.longitud = 2;
+                return t;
+            }
+            mi_analizador.actual++;
+            return token_simple(TOKEN_ERROR);
+            break;
+        case '<':
+            if(caracter_siguiente() == '='){
+                mi_analizador.actual += 2;
+                Token t = token_simple(TOKEN_MENOR_IGUAL);
+                t.inicio = (char*)mi_analizador.actual - 2;
+                t.longitud = 2;
+                return t;
+            }
+            mi_analizador.actual++;
+            return token_simple(TOKEN_MENOR);
+            break;
+        case '>':
+            if(caracter_siguiente() == '='){
+                mi_analizador.actual += 2;
+                Token t = token_simple(TOKEN_MAYOR_IGUAL);
+                t.inicio = (char*)mi_analizador.actual - 2;
+                t.longitud = 2;
+                return t;
+            }
+            mi_analizador.actual++;
+            return token_simple(TOKEN_MAYOR);
+            break;
+        case '{':
+            mi_analizador.actual++;
+            return token_simple(TOKEN_LLAVE_IZQ);
+            break;
+        case '}':
+            mi_analizador.actual++;
+            return token_simple(TOKEN_LLAVE_DER);
             break;
         default:
             return token_simple(TOKEN_ERROR);
