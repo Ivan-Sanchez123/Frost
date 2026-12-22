@@ -2,20 +2,9 @@
 #   FROST - Ejemplo de demostracion
 # ==========================================
 
-crear nota = leer("Introduce tu nota (0 a 10): ")
+crear numero = 0
 
-si (nota >= 5) {
-    imprimir("Has aprobado!")
-    si (nota >= 9) {
-        imprimir("Y encima con sobresaliente!")
-    }
-} sino {
-    imprimir("Toca estudiar un poco mas.")
-}
-
-crear clave = leer("Escribe la palabra secreta: ")
-si (clave == "frost") {
-    imprimir("Acceso concedido!")
-} sino {
-    imprimir("Clave incorrecta.")
+mientras (numero < 11){
+    imprimir(numero)
+    numero + 1
 }

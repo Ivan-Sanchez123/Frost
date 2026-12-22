@@ -20,5 +20,6 @@ int evaluar_condicion();
 void saltar_bloque();
 void ejecutar_bloque();
 void validar_si();
+void validar_mientras();
 
 #endif

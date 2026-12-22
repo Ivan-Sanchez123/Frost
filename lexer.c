@@ -166,6 +166,14 @@ Token detectar_crear_o_id(){
         sino_token.linea = mi_analizador.linea;
         return sino_token;
     }
+    if(longitud == 8 && strncmp(inicio_texto, "mientras", 8) == 0){
+        Token mientras_token;
+        mientras_token.tipo = TOKEN_MIENTRAS;
+        mientras_token.longitud = longitud;
+        mientras_token.inicio = (char*)inicio_texto;
+        mientras_token.linea = mi_analizador.linea;
+        return mientras_token;
+    }
     Token id_token;
     id_token.tipo = TOKEN_ID;
     id_token.longitud = longitud;

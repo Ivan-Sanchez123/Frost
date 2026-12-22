@@ -660,6 +660,26 @@ void validar_si(){
   }
 }
 
+// Funcion para validar el comando 'mientras'
+void validar_mientras(){
+  consumir(TOKEN_MIENTRAS, "ERROR: Comando 'mientras' no encontrado. SOLUCION: Agrega el comando 'mientras' antes de tu condicion.");
+  Analizador copia_analizador = mi_analizador;
+  Token copia_token = token_actual;
+  while(1){
+    consumir(TOKEN_PAREN_IZQ, "ERROR: Falta abrir parentesis antes de la condicion. SOLUCION: Pon el signo '(' antes de poner tu condicion.");
+    int resultado = evaluar_condicion();
+    consumir(TOKEN_PAREN_DER, "ERROR: Falta cerrar parentesis antes de la condicion. SOLUCION: Pon el signo ')' antes de poner tu condicion.");
+    if(resultado == 1){
+      ejecutar_bloque();
+      mi_analizador = copia_analizador;
+      token_actual = copia_token;
+    }else{
+      saltar_bloque();
+      break;
+    }
+  }
+}
+
 // Ejecutar todas las funciones predefinidas
 void parsear() {
   while(token_actual.tipo != TOKEN_FIN_ARCHIVO){
@@ -671,6 +691,8 @@ void parsear() {
       validar_reasignacion();
     }else if(token_actual.tipo == TOKEN_SI){
       validar_si();
+    }else if(token_actual.tipo == TOKEN_MIENTRAS){
+      validar_mientras();
     }else{
       printf(
           "ERROR: Las funciones escritas no existen. SOLUCION: Prueba con "
