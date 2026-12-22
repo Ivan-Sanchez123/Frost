@@ -57,6 +57,7 @@ gcc main.c lexer.c memoria.c parser.c -o frost
 - [x] Arithmetic expression evaluator (`+`, `-`, `*`, `/`, parentheses)
 - [x] Functions for knowing the type of a variable
 - [x] Reading inputs from the user
+- [x] Conditionals and loops
 - [ ] Arbitrary-precision integers (`BigInt`) by default
 - [ ] Custom bit-width integer types and memory pointers
 - [ ] Control flow (`si / sino`, `mientras`, `repetir`) and functions
