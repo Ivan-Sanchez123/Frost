@@ -1,0 +1,3 @@
+# Pide un nombre y lo imprime despues
+crear nombre = leer("Como te llamas? ")
+imprimir(nombre)

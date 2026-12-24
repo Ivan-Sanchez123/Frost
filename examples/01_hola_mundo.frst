@@ -1,0 +1,3 @@
+# Imprime mensajes en la consola
+imprimir("Hola, mundo!")
+imprimir("Este es mi primer programa en FROST.")

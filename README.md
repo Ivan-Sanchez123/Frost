@@ -61,6 +61,10 @@ gcc main.c lexer.c memoria.c parser.c -o frost
 ```
 *(En Windows, ejecuta `frost.exe`)*
 
+### 📚 Ejemplos
+
+La carpeta [`examples/`](examples/) contiene programas pequeños para probar variables, operaciones, condicionales, bucles, textos y lectura de datos.
+
 ### 🗺️ Hoja de Ruta (Roadmap)
 
 - [x] Arquitectura modular en C (`lexer`, `memoria`, `parser`, `main`)
@@ -143,6 +147,10 @@ gcc main.c lexer.c memoria.c parser.c -o frost
 ./frost
 ```
 *(On Windows, run `frost.exe`)*
+
+### 📚 Examples
+
+The [`examples/`](examples/) directory contains small programs demonstrating variables, math, conditionals, loops, strings, and user input.
 
 ### 🗺️ Roadmap
 

@@ -1,0 +1,14 @@
+# Crea variables y calcula el area de un rectangulo
+crear ancho = 8
+crear alto = 5
+crear area = ancho * alto
+
+imprimir(area)
+
+# Las expresiones respetan la precedencia matematica
+crear resultado = area + 4 / 2
+imprimir(resultado)
+
+# Actualiza una variable con su valor anterior
+area = area + 2
+imprimir(area)

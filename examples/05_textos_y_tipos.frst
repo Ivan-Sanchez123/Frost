@@ -1,0 +1,7 @@
+# Guarda textos e inspecciona tipos de datos
+crear lenguaje = "FROST"
+crear version = 1
+
+imprimir(lenguaje)
+imprimir(tipo(lenguaje))
+imprimir(tipo(version))

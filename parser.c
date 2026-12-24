@@ -722,7 +722,7 @@ void saltar_bloque(){
     }else if(token_actual.tipo == TOKEN_LLAVE_IZQ){
       contador_llaves++;
     }else if(token_actual.tipo == TOKEN_FIN_ARCHIVO){
-      printf("ERROR: Falta cerrar una llave '}'. SOLUCION: Asegurate de cerrar todos los bloques con '}'. Linea: %d.\n");
+      printf("ERROR: Falta cerrar una llave '}'. SOLUCION: Asegurate de cerrar todos los bloques con '}'. Linea: %d.\n", mi_analizador.linea);
       exit(1);
     }
     token_actual = llamar_funciones();
