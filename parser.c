@@ -6,6 +6,7 @@
 
 #include "lexer.h"
 #include "memoria.h"
+#include "config.h"
 
 // Comprueba si el token de argumento coincide
 void consumir(TipoToken token, const char* mensaje_error) {
@@ -161,7 +162,8 @@ void validar_creacion() {
   if(token_actual.tipo == TOKEN_ENTERO || token_actual.tipo == TOKEN_DECIMAL ||
      token_actual.tipo == TOKEN_ID || token_actual.tipo == TOKEN_TEXTO ||
      token_actual.tipo == TOKEN_LEER || token_actual.tipo == TOKEN_PAREN_IZQ ||
-     token_actual.tipo == TOKEN_RESTA || token_actual.tipo == TOKEN_TIPO){
+     token_actual.tipo == TOKEN_RESTA || token_actual.tipo == TOKEN_TIPO ||
+     token_actual.tipo == TOKEN_VERDADERO || token_actual.tipo == TOKEN_FALSO){
 
     Valor valor_final;
 
@@ -222,6 +224,14 @@ void validar_creacion() {
       valor_final.dato.texto = (char*)evaluar_tipo();
       guardar_variable(nombre, valor_final);
       return;
+    }else if(token_actual.tipo == TOKEN_VERDADERO){
+      valor_final.tipo = TIPO_BOOLEANO;
+      valor_final.dato.booleano = 1;
+      token_actual = llamar_funciones();
+    }else if(token_actual.tipo == TOKEN_FALSO){
+      valor_final.tipo = TIPO_BOOLEANO;
+      valor_final.dato.booleano = 0;
+      token_actual = llamar_funciones();
     }
 
     // Guardar la variable con el valor calculado en todo lo anterior
@@ -236,6 +246,7 @@ void validar_creacion() {
     exit(1);
   }
 }
+
 // Verifica estructura imprimir -> ( -> cosas -> )
 void validar_impresion(){
   consumir(TOKEN_IMPRIMIR,
@@ -270,7 +281,15 @@ void validar_impresion(){
       printf("%s\n", val.dato.texto);
       token_actual = llamar_funciones();
 
-      // Si no esta definida
+      // Si la variable es booleana
+    }else if(val.tipo == TIPO_BOOLEANO){
+      if(val.dato.booleano == 1){
+        printf("verdadero\n");
+      }else{
+        printf("falso\n");
+      }
+      token_actual = llamar_funciones();
+      // Si la variable no esta definida
     }else{
       printf(
         "ERROR: No se encuentra la variable que se quiere imprimir. "
@@ -472,44 +491,102 @@ const char* evaluar_tipo(){
   }else if(val.tipo == TIPO_TEXTO){
     return "texto";
 
+    // Si es booleano
+  }else if(val.tipo == TIPO_BOOLEANO){
+    return "booleano";
+    
     // Si es nulo
   }else{
     return "nulo";
   }
 }
 
-int evaluar_condicion(){
+// Prototipo de funcion para que se pueda llamar arriba aunque este definida abajo
+int evaluar_condicion();
 
-  // Comprueba si la condicion es de textos o de numeros
+// Resuelve una unica comparacion basica sin parentesis
+int evaluar_comparacion(){
   int es_texto = 0;
+  int es_booleano = 0;
+
   if(token_actual.tipo == TOKEN_TEXTO){
     es_texto = 1;
+  }else if(token_actual.tipo == TOKEN_VERDADERO || token_actual.tipo == TOKEN_FALSO){
+    es_booleano = 1;
   }else if(token_actual.tipo == TOKEN_ID){
     char temp[50];
     obtener_id(token_actual, temp);
     Valor val = buscar_variable(temp);
     if(val.tipo == TIPO_TEXTO){
       es_texto = 1;
+    }else if(val.tipo == TIPO_BOOLEANO){
+      es_booleano = 1;
     }else if(val.tipo == TIPO_NULO){
       printf("ERROR: La variable '%s' no existe. SOLUCION: Creala antes de compararla. Linea: %d.\n", temp, token_actual.linea);
       exit(1);
     }
   }
 
+  if(es_booleano == 1){
+    int izq = 0;
+    int der = 0;
 
-  // Si la condicion es de textos
+    if(token_actual.tipo == TOKEN_VERDADERO){
+      izq = 1;
+    }else if(token_actual.tipo == TOKEN_FALSO){
+      izq = 0;
+    }else if(token_actual.tipo == TOKEN_ID){
+      char nombre_izq[50];
+      obtener_id(token_actual, nombre_izq);
+      Valor val_izq = buscar_variable(nombre_izq);
+      izq = val_izq.dato.booleano;
+    }
+    token_actual = llamar_funciones();
+
+    if(token_actual.tipo != TOKEN_IGUAL_IGUAL && token_actual.tipo != TOKEN_DIFERENTE){
+      if(token_actual.tipo == TOKEN_MAYOR || token_actual.tipo == TOKEN_MENOR ||
+         token_actual.tipo == TOKEN_MAYOR_IGUAL || token_actual.tipo == TOKEN_MENOR_IGUAL){
+        printf("ERROR: Comparador no valido para booleanos. SOLUCION: Usa '==' o '!='. Linea: %d.\n", token_actual.linea);
+        exit(1);
+      }
+      return izq;
+    }
+
+    TipoToken op = token_actual.tipo;
+    token_actual = llamar_funciones();
+
+    if(token_actual.tipo == TOKEN_VERDADERO){
+      der = 1;
+    }else if(token_actual.tipo == TOKEN_FALSO){
+      der = 0;
+    }else if(token_actual.tipo == TOKEN_ID){
+      char nombre_der[50];
+      obtener_id(token_actual, nombre_der);
+      Valor val_der = buscar_variable(nombre_der);
+      if(val_der.tipo != TIPO_BOOLEANO){
+        printf("ERROR: No se puede comparar un booleano con otro tipo de dato. SOLUCION: Comparalo con 'verdadero', 'falso' u otra variable booleana. Linea: %d.\n", token_actual.linea);
+        exit(1);
+      }
+      der = val_der.dato.booleano;
+    }else{
+      printf("ERROR: Valor no valido tras el comparador booleano. SOLUCION: Usa 'verdadero', 'falso' o una variable booleana. Linea: %d.\n", token_actual.linea);
+      exit(1);
+    }
+    token_actual = llamar_funciones();
+
+    if(op == TOKEN_IGUAL_IGUAL){
+      return izq == der;
+    }else{
+      return izq != der;
+    }
+  }
+
   if(es_texto == 1){
     char izq[256];
     char der[256];
 
-
-    // Obtener el primer termino
-
-    // Si el primer termino es un texto
     if(token_actual.tipo == TOKEN_TEXTO){
       obtener_id(token_actual, izq);
-
-      // Si el primer termino es una variable
     }else if(token_actual.tipo == TOKEN_ID){
       char nombre_izq[50];
       obtener_id(token_actual, nombre_izq);
@@ -518,9 +595,6 @@ int evaluar_condicion(){
     }
     token_actual = llamar_funciones();
 
-
-
-    // Comprobar y guardar el signo del medio
     if(token_actual.tipo != TOKEN_IGUAL_IGUAL && token_actual.tipo != TOKEN_DIFERENTE){
       printf("ERROR: Comparador no valido para textos. SOLUCION: Usa '==' o '!='. Linea: %d.\n", token_actual.linea);
       exit(1);
@@ -528,14 +602,8 @@ int evaluar_condicion(){
     TipoToken op = token_actual.tipo;
     token_actual = llamar_funciones();
 
-
-    // Obtener el segundo termino
-
-    // Si el segundo termino es un texto
     if(token_actual.tipo == TOKEN_TEXTO){
       obtener_id(token_actual, der);
-
-      // Si el segundo termino es una variable
     }else if(token_actual.tipo == TOKEN_ID){
       char nombre_der[50];
       obtener_id(token_actual, nombre_der);
@@ -544,8 +612,6 @@ int evaluar_condicion(){
     }
     token_actual = llamar_funciones();
 
-
-    // Comprobar la condicion y devolver si es verdadera (1) o falsa (0)
     if(op == TOKEN_IGUAL_IGUAL){
       return strcmp(izq, der) == 0;
     }else{
@@ -553,10 +619,7 @@ int evaluar_condicion(){
     }
   }
 
-
-  // Si la condicion es de numeros
-  if(es_texto == 0){
-
+  if(es_texto == 0 && es_booleano == 0){
     double izq = evaluar_matematica();
 
     TipoToken op = token_actual.tipo;
@@ -579,6 +642,75 @@ int evaluar_condicion(){
   return 0;
 }
 
+// Distingue entre parentesis logicos y parentesis matematicos y llama a mas funciones
+int evaluar_condicion_base(){
+  if(token_actual.tipo == TOKEN_PAREN_IZQ){
+    Analizador copia_a = mi_analizador;
+    Token copia_t = token_actual;
+    int nivel = 1;
+    int es_logica = 0;
+
+    token_actual = llamar_funciones();
+    while(nivel > 0 && token_actual.tipo != TOKEN_FIN_ARCHIVO){
+      if(token_actual.tipo == TOKEN_PAREN_IZQ){
+        nivel++;
+      }else if(token_actual.tipo == TOKEN_PAREN_DER){
+        nivel--;
+      }else if(token_actual.tipo == TOKEN_Y || token_actual.tipo == TOKEN_O || token_actual.tipo == TOKEN_NO ||
+        token_actual.tipo == TOKEN_IGUAL_IGUAL || token_actual.tipo == TOKEN_DIFERENTE ||
+        token_actual.tipo == TOKEN_MAYOR || token_actual.tipo == TOKEN_MENOR ||
+        token_actual.tipo == TOKEN_MAYOR_IGUAL || token_actual.tipo == TOKEN_MENOR_IGUAL){
+        es_logica = 1;
+      }
+      if(nivel > 0){
+        token_actual = llamar_funciones();
+      }
+    }
+
+    mi_analizador = copia_a;
+    token_actual = copia_t;
+
+    if(es_logica == 1){
+      consumir(TOKEN_PAREN_IZQ, "ERROR: Falta parentesis de apertura. SOLUCION: Pon '(' al inicio de la condicion.");
+      int res = evaluar_condicion();
+      consumir(TOKEN_PAREN_DER, "ERROR: Falta cerrar el parentesis en la condicion. SOLUCION: Agrega ')' al final de la agrupacion.");
+      return res;
+    }
+  }
+  return evaluar_comparacion();
+}
+
+// Invierte el resultado de la comparacion cuando aparece "no"
+int evaluar_not(){
+  if(token_actual.tipo == TOKEN_NO){
+    token_actual = llamar_funciones();
+    return !evaluar_not();
+  }else{
+    return evaluar_condicion_base();
+  }
+}
+
+// Evalua si las 2 partes se cumplen
+int evaluar_and(){
+  int izq = evaluar_not();
+  while(token_actual.tipo == TOKEN_Y){
+    token_actual = llamar_funciones();
+    int der = evaluar_not();
+    izq = (izq && der);
+  }
+  return izq;
+}
+
+// Evalua si alguna de las 2 partes se cumple
+int evaluar_condicion(){
+  int izq = evaluar_and();
+  while(token_actual.tipo == TOKEN_O){
+    token_actual = llamar_funciones();
+    int der = evaluar_and();
+    izq = (izq || der);
+  }
+  return izq;
+}
 
 // Funcion para saltar un bloque encerrado entre { }
 void saltar_bloque(){

@@ -174,6 +174,46 @@ Token detectar_crear_o_id(){
         mientras_token.linea = mi_analizador.linea;
         return mientras_token;
     }
+    if(longitud == 1 && strncmp(inicio_texto, "y", 1) == 0){
+        Token y_token;
+        y_token.tipo = TOKEN_Y;
+        y_token.longitud = longitud;
+        y_token.inicio = (char*)inicio_texto;
+        y_token.linea = mi_analizador.linea;
+        return y_token;
+    }
+    if(longitud == 1 && strncmp(inicio_texto, "o", 1) == 0){
+        Token o_token;
+        o_token.tipo = TOKEN_O;
+        o_token.longitud = longitud;
+        o_token.inicio = (char*)inicio_texto;
+        o_token.linea = mi_analizador.linea;
+        return o_token;
+    }
+    if(longitud == 2 && strncmp(inicio_texto, "no", 2) == 0){
+        Token no_token;
+        no_token.tipo = TOKEN_NO;
+        no_token.longitud = longitud;
+        no_token.inicio = (char*)inicio_texto;
+        no_token.linea = mi_analizador.linea;
+        return no_token;
+    }
+    if(longitud == 9 && strncmp(inicio_texto, "verdadero", 9) == 0){
+        Token verd_token;
+        verd_token.tipo = TOKEN_VERDADERO;
+        verd_token.longitud = longitud;
+        verd_token.inicio = (char*)inicio_texto;
+        verd_token.linea = mi_analizador.linea;
+        return verd_token;
+    }
+    if(longitud == 5 && strncmp(inicio_texto, "falso", 5) == 0){
+        Token falso_token;
+        falso_token.tipo = TOKEN_FALSO;
+        falso_token.longitud = longitud;
+        falso_token.inicio = (char*)inicio_texto;
+        falso_token.linea = mi_analizador.linea;
+        return falso_token;
+    }
     Token id_token;
     id_token.tipo = TOKEN_ID;
     id_token.longitud = longitud;

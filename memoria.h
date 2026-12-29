@@ -5,6 +5,7 @@
 typedef enum{
   TIPO_NUMERO,
   TIPO_TEXTO,
+  TIPO_BOOLEANO,
   TIPO_NULO
 } TipoDato;
 
@@ -14,6 +15,7 @@ typedef struct{
   union{
     double numero;
     char* texto; //Puntero dinamico para que el texto no tenga limite de longitud
+    int booleano;
   } dato;
 } Valor;
 

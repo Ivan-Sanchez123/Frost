@@ -1,10 +1,10 @@
-# ==========================================
-#   FROST - Ejemplo de demostracion
-# ==========================================
+# Ejemplo de demostracion
 
-crear numero = 0
+crear activo = verdadero
+crear intentos = 2
 
-mientras (numero < 11){
-    imprimir(numero)
-    numero + 1
+si ((activo == verdadero y intentos == 2) o (no activo y intentos < 1)) {
+    imprimir("Funciona todo")
+    imprimir(tipo(activo))
+    imprimir(activo)
 }

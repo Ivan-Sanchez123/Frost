@@ -7,6 +7,9 @@
 
 #include "lexer.h"
 
+#include "config.h"
+
+
 Variable tabla_simbolos[100];
 int contador_variables = 0;
 
@@ -52,7 +55,7 @@ void guardar_variable(char* nombre_nuevo, Valor valor_nuevo){
 Valor buscar_variable(char* nombre_buscado){
     for(int i = 0; i < contador_variables; i++){
         if(strcmp(tabla_simbolos[i].nombre, nombre_buscado) == 0){
-            printf("Variable encontrada en la memoria.\n");
+            if(MODO_DEBUG == 1) printf("Variable encontrada en la memoria.\n");
             return tabla_simbolos[i].contenido;
         }
     }
