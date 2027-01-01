@@ -75,8 +75,9 @@ La carpeta [`examples/`](examples/) contiene programas pequeños para probar var
 - [x] Inspección del tipo de dato de una variable
 - [x] Lectura de datos introducidos por el usuario
 - [x] Condicionales (`si` / `sino`) y bucles `mientras`
+- [x] Operadores lógicos (`y`, `o`, `no`)
 - [ ] Funciones definidas por el usuario con parámetros y valores de retorno
-- [ ] Bucles `repetir` y operadores lógicos (`y`, `o`, `no`)
+- [ ] Bucles `repetir`
 - [ ] Enteros de precisión arbitraria (`BigInt`) por defecto
 - [ ] Tipos enteros con ancho de bits personalizado (`u7`, `u24`, `i128`) y punteros a memoria
 
@@ -162,8 +163,9 @@ The [`examples/`](examples/) directory contains small programs demonstrating var
 - [x] Variable type inspection
 - [x] Reading inputs from the user
 - [x] Conditionals (`si` / `sino`) and `mientras` loops
+- [x] Logical operators (`y`, `o`, `no`)
 - [ ] User-defined functions with parameters and return values
-- [ ] `repetir` loops and logical operators (`y`, `o`, `no`)
+- [ ] `repetir` loops
 - [ ] Arbitrary-precision integers (`BigInt`) by default
 - [ ] Custom bit-width integer types (`u7`, `u24`, `i128`) and memory pointers
 
